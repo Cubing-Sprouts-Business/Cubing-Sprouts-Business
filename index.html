@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubing Sprouts</title>
+<meta name="description" content="1-on-1 Rubik’s Cube (3x3) coaching across Singapore. Online and house-visit lessons for beginners to speedcubers.">
+<meta name="theme-color" content="#09090B">
+<meta property="og:title" content="Cubing Sprouts — 1-on-1 Rubik’s Cube Coaching">
+<meta property="og:description" content="Zoom and house-visit 3x3 lessons across Singapore, from first solve to sub-10.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2309090B%27/%3E%3Cg%3E%3Crect x=%274%27 y=%274%27 width=%278%27 height=%278%27 fill=%27%23ef4444%27/%3E%3Crect x=%2712%27 y=%274%27 width=%278%27 height=%278%27 fill=%27%233b82f6%27/%3E%3Crect x=%2720%27 y=%274%27 width=%278%27 height=%278%27 fill=%27%23f97316%27/%3E%3Crect x=%274%27 y=%2712%27 width=%278%27 height=%278%27 fill=%27%2322c55e%27/%3E%3Crect x=%2712%27 y=%2712%27 width=%278%27 height=%278%27 fill=%27%23facc15%27/%3E%3Crect x=%2720%27 y=%2712%27 width=%278%27 height=%278%27 fill=%27%23f4f4f5%27/%3E%3C/g%3E%3C/svg%3E">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: { fontFamily: {
+  display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+  sans: ['Inter', 'system-ui', 'sans-serif'],
+  mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] } } } };
+</script>
+<style>
+  html, body { overflow-x: clip; }
+  html { scroll-padding-top:5rem; }
+  body { background:#09090B; }
+  .card { position:relative; background-color:#121216; border:1px solid rgba(255,255,255,.08); border-radius:1.25rem; --c:#fff; }
+  .card::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .3s;
+    background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.06), transparent 65%); }
+  .card::after { content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px; pointer-events:none; opacity:0; transition:opacity .3s;
+    background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%), var(--c), transparent 70%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+  .card:hover::before, .card:hover::after { opacity:1; }
+  .btn { --c:#3b82f6; transition:transform .12s ease, background-color .2s, border-color .2s; }
+  .btn:active { transform:scale(.96); }
+  .dot { display:inline-block; width:.6rem; height:.6rem; border-radius:3px; background:var(--c); }
+  .js [data-r] { opacity:0; transform:translateY(14px); transition:opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay:var(--d,0s); }
+  .js [data-r].in { opacity:1; transform:none; }
+  /* ambient colour line on top edge of buttons, bubbles and callouts */
+  .btn, .bubble, .tline { background-image:linear-gradient(90deg,transparent,var(--c,#3b82f6) 25%,var(--c,#3b82f6) 75%,transparent); background-size:60% 2px; background-position:top center; background-repeat:no-repeat; }
+  .bubble { display:inline-flex; align-items:center; gap:.5rem; padding:.3rem .85rem; font-size:.8125rem; color:#a1a1aa; border:1px solid rgba(255,255,255,.08); border-radius:999px; background-color:rgba(255,255,255,.03); }
+  /* 3D cube */
+  #scene { perspective:800px; height:250px; display:grid; place-items:center; cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none; border-radius:1rem; }
+  #scene:active { cursor:grabbing; }
+  #cube, .cubie { transform-style:preserve-3d; }
+  #cube { position:relative; width:0; height:0; }
+  .cubie { position:absolute; left:0; top:0; width:50px; height:50px; margin:-25px 0 0 -25px; }
+  .face { position:absolute; inset:0; background:#0a0a0c; box-shadow:inset 0 0 0 3px #0a0a0c; border-radius:8px; }
+  details > summary { list-style:none; cursor:pointer; }
+  details > summary::-webkit-details-marker { display:none; }
+  details[open] .chev { transform:rotate(180deg); }
+  input, select, textarea { font-size:16px; } /* prevents iOS zoom */
+  :focus-visible { outline:2px solid #facc15; outline-offset:3px; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } .js [data-r] { opacity:1; transform:none; } }
+</style>
+</head>
+<body class="font-sans text-zinc-300 antialiased">
+
+<!-- NAV -->
+<header class="sticky top-0 z-30 border-b border-white/[.08] bg-[#09090B]/70 backdrop-blur-xl backdrop-saturate-150">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+    <a href="#top" class="flex items-center gap-2.5 font-display font-bold text-white text-lg min-w-0">
+      <span class="grid grid-cols-3 gap-[2px] shrink-0" aria-hidden="true"><i class="w-1.5 h-1.5 bg-red-500"></i><i class="w-1.5 h-1.5 bg-blue-500"></i><i class="w-1.5 h-1.5 bg-orange-500"></i><i class="w-1.5 h-1.5 bg-green-500"></i><i class="w-1.5 h-1.5 bg-yellow-400"></i><i class="w-1.5 h-1.5 bg-white"></i><i class="w-1.5 h-1.5 bg-blue-500"></i><i class="w-1.5 h-1.5 bg-red-500"></i><i class="w-1.5 h-1.5 bg-green-500"></i></span>
+      <span class="truncate" data-cfg="businessName"></span>
+    </a>
+    <nav class="hidden md:flex gap-8 text-sm text-zinc-400">
+      <a href="#teach" class="hover:text-white transition-colors">What we teach</a>
+      <a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
+      <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
+    </nav>
+    <a href="#book" style="--c:#ef4444" class="btn shrink-0 rounded-full bg-white text-zinc-950 font-semibold text-sm px-4 py-2 hover:bg-zinc-200">Book a lesson</a>
+  </div>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<section class="max-w-6xl mx-auto px-5 pt-12 pb-16 sm:pt-20 sm:pb-24 grid lg:grid-cols-12 gap-12 items-center">
+  <div class="lg:col-span-7 min-w-0">
+    <h1 class="font-display font-bold text-white text-[2.5rem] sm:text-6xl xl:text-7xl leading-[1.04] tracking-tight" data-r>Master the 3x3 Rubik’s Cube</h1>
+    <p class="mt-6 text-lg text-zinc-400 max-w-xl leading-relaxed" data-r style="--d:.08s">1-on-1 coaching across Singapore, online or at your home. Learn from a WCA competitor who has taught beginners and juniors to solve faster than they thought possible.</p>
+    <div class="mt-8 flex flex-col sm:flex-row gap-3" data-r style="--d:.16s">
+      <a href="#book" style="--c:#facc15" class="btn text-center rounded-xl bg-red-500 hover:bg-red-400 text-white font-semibold px-7 py-3.5 shadow-lg shadow-red-500/20">Book a Lesson</a>
+      <a href="#pricing" class="btn text-center rounded-xl border border-white/15 hover:border-white/40 text-white font-semibold px-7 py-3.5">View Rates</a>
+    </div>
+  </div>
+
+  <!-- Virtual cube + timer widget -->
+  <div id="widget" class="lg:col-span-5 min-w-0" data-r style="--d:.2s">
+    <div class="card p-5 sm:p-6" style="--c:#facc15">
+      <div class="flex items-center justify-between gap-2">
+        <span class="bubble" style="--c:#22c55e"><span class="dot"></span>Virtual cube</span>
+        <div class="flex gap-2 text-sm">
+          <button id="scrBtn" style="--c:#22c55e" class="btn rounded-full border border-white/10 hover:border-white/30 px-3.5 py-1.5 text-zinc-200">Scramble</button>
+          <button id="solveBtn" style="--c:#f97316" class="btn rounded-full border border-white/10 hover:border-white/30 px-3.5 py-1.5 text-zinc-200">Auto-solve</button>
+        </div>
+      </div>
+      <div id="scene" tabindex="0" role="group" aria-label="3D Rubik’s Cube. Drag to rotate. Press U, R, F, D, L or B to turn a face; hold Shift to turn it the other way."><div id="cube"></div></div>
+      <p id="scr" style="--c:#3b82f6" class="tline rounded-xl border border-white/10 bg-white/[.03] px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-zinc-300 break-words min-h-[3.25rem]">Press Scramble, then solve it yourself.</p>
+      <p id="timer" class="mt-4 text-center font-mono font-bold text-5xl sm:text-6xl text-white tabular-nums" aria-live="off">0.00</p>
+      <div class="mt-2 flex items-center justify-between gap-3 font-mono text-xs text-zinc-500">
+        <span id="timerHint">Drag the cube to rotate it</span>
+        <span class="shrink-0">Best <span id="best" class="text-yellow-300">–</span> · Solves <span id="count" class="text-zinc-300">0</span></span>
+      </div>
+      <div id="pad" class="mt-4 grid grid-cols-6 gap-1.5" role="group" aria-label="Turn buttons"></div>
+    </div>
+  </div>
+</section>
+
+<!-- BENTO CREDENTIALS -->
+<section class="max-w-6xl mx-auto px-5 pb-20" aria-label="Coach credentials">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="card col-span-2 lg:row-span-2 p-6 sm:p-8 flex flex-col justify-between min-h-[15rem]" style="--c:#facc15" data-r>
+      <p class="text-zinc-400">Personal best (single)</p>
+      <div><p class="font-mono font-bold text-white text-7xl sm:text-8xl leading-none">5.66s</p>
+      <p class="mt-3 text-sm text-zinc-500"></p></div>
+    </div>
+    <div class="card p-5 sm:p-6 flex flex-col justify-between min-h-[9rem]" style="--c:#3b82f6;--d:.06s" data-r>
+      <p class="text-sm text-zinc-400">Average solve</p><p class="font-mono font-bold text-white text-4xl sm:text-5xl">~10s</p>
+    </div>
+    <div class="card p-5 sm:p-6 flex flex-col justify-between min-h-[9rem]" style="--c:#22c55e;--d:.12s" data-r>
+      <p class="text-sm text-zinc-400">Years of cubing</p><p class="font-mono font-bold text-white text-4xl sm:text-5xl">9</p>
+    </div>
+    <div class="card col-span-2 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="--c:#f97316;--d:.18s" data-r>
+      <div><p class="font-display font-bold text-white text-xl">Official WCA Competitor</p>
+      <p class="text-sm text-zinc-400 mt-1">Coach <span class="text-zinc-200" data-cfg="coachName"></span> competes in World Cube Association events.</p></div>
+      <a data-wca target="_blank" rel="noopener" style="--c:#f97316" class="btn self-start shrink-0 rounded-full border border-white/10 hover:border-white/30 text-sm text-zinc-300 hover:text-white px-4 py-2">View WCA profile</a>
+    </div>
+    <div class="card tline col-span-2 lg:col-span-4 p-5 sm:p-6 flex items-center gap-4" style="--c:#ef4444" data-r>
+      <span class="dot shrink-0" style="--c:#ef4444"></span>
+      <p class="text-zinc-300"><span class="font-display font-bold text-white text-lg">Proven track record</span> teaching beginners and juniors, from their very first solve to confident, consistent times.</p>
+    </div>
+  </div>
+</section>
+
+<section id="teach" class="border-y border-white/[.08] bg-[#0D0D10]">
+  <div class="max-w-6xl mx-auto px-5 py-20">
+    <h2 class="font-display font-bold text-white text-3xl sm:text-5xl tracking-tight" data-r>Who and What we teach</h2>
+    <p class="mt-3 text-zinc-400 max-w-2xl" data-r>Every lesson is built around the 3x3 and tailored to where you are today.</p>
+    <div class="mt-10 grid md:grid-cols-2 gap-4">
+      <article class="card p-6 sm:p-8" style="--c:#22c55e" data-r>
+        <p class="bubble" style="--c:#22c55e"><span class="dot"></span>Beginner track</p>
+        <h3 class="mt-3 font-display font-bold text-white text-2xl">Solve the cube from scratch</h3>
+        <p class="mt-3 text-zinc-400 leading-relaxed">Learn to solve the 3x3 Rubik's Cube from scratch without any prior knowledge by understanding what each move does, with little memorization. Instant feedback with simple broken-down steps.</p>
+      </article>
+      <article class="card p-6 sm:p-8" style="--c:#ef4444;--d:.08s" data-r>
+        <p class="bubble" style="--c:#ef4444"><span class="dot"></span>Intermediate-Advance / speedcubing track</p>
+        <h3 class="mt-3 font-display font-bold text-white text-2xl">Get faster with CFOP</h3>
+        <p class="mt-3 text-zinc-400 leading-relaxed">Move to CFOP (Cross, F2L, OLL, PLL) and build fingertricks and lookahead. Break through the sub-30 and sub-20 barriers with a clear practice plan.</p>
+      </article>
+    </div>
+    <div class="card tline mt-4 p-5 sm:p-6" style="--c:#facc15" data-r>
+      <p class="text-zinc-300 leading-relaxed"><span class="dot mr-2" style="--c:#facc15"></span><span class="font-semibold text-white">Don't own a 3x3 Rubik's Cube?</span> A magnetic cube, the<span class="font-mono text-yellow-300"> Gan SwiftBlock</span> speedcube, will be lended for the session.</p>
+    </div>
+     <div class="card tline mt-4 p-5 sm:p-6" style="--c:#00B4DB" data-r>
+      <p class="text-zinc-300 leading-relaxed"><span class="dot mr-2" style="--c:#00B4DB"></span><span class="font-semibold text-white">Don't know which skill level you are? No worries!</span> We are adaptable regardless of your current skill. We will adjust our teaching that<span class="font-mono text-blue-300"> fits you </span>by seeing your solves! </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Put this in your <head> or main stylesheet ===== -->
+<style>
+  /* Registering --c as a colour lets the browser ANIMATE it,
+     so borders, dots and text fade smoothly between tier colours */
+  @property --c {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #CD7F32;
+  }
+  #tierCard { transition: --c .45s ease; }
+
+  /* Slider track: filled part uses the current tier colour */
+  #tierRange {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 999px; outline: none; cursor: pointer;
+    background: linear-gradient(to right, var(--c) var(--p, 0%), rgba(255,255,255,.1) var(--p, 0%));
+  }
+  #tierRange::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--c); border: 4px solid #0D0D10; box-shadow: 0 0 0 2px var(--c), 0 0 18px var(--c);
+  }
+  #tierRange::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--c); border: 4px solid #0D0D10; box-shadow: 0 0 0 2px var(--c), 0 0 18px var(--c);
+  }
+
+  .tier-accent { color: var(--c); }
+  .tier-step { color: #71717a; transition: color .3s; }
+  .tier-step.active { color: var(--c); }
+  #tierBody { transition: opacity .18s ease, transform .18s ease; }
+  #tierBody.swap { opacity: 0; transform: translateY(4px); }
+</style>
+
+
+<!-- ===== Your section ===== -->
+<section id="rewards" class="border-y border-white/[.08] bg-[#0D0D10]">
+  <div class="max-w-6xl mx-auto px-5 py-20">
+    <h2 class="font-display font-bold text-white text-3xl sm:text-5xl tracking-tight" data-r>Cubing Should Be Fun!</h2>
+    <p class="mt-3 text-zinc-400 max-w-2xl" data-r>Learn and be rewarded. Better improvement leads to better rewards and results.</p>
+
+    <div class="card tline mt-10 p-5 sm:p-6" style="--c:#ef4444" data-r>
+      <p class="text-zinc-300 leading-relaxed"><span class="dot mr-2" style="--c:#ef4444"></span><span class="font-semibold text-white">Introducing the tier ranking!</span> <span class="font-mono text-red-300">Improve</span> your results gradually, upgrade <span class="font-mono text-red-300">tiers,</span> better <span class="font-mono text-red-300">perks!</span></p>
+    </div>
+
+    <!-- ONE card for all tiers. --c is changed by the script below;
+         .card, .bubble and .dot all inherit it. -->
+    <article id="tierCard" class="card mt-4 p-6 sm:p-8" style="--c:#CD7F32" data-r>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="bubble"><span class="dot"></span><span id="tierName">Bronze Tier (1st)</span></p>
+        <h3 id="tierReward" class="font-display font-bold text-2xl tier-accent">No perks yet</h3>
+      </div>
+
+      <div id="tierBody" class="mt-4 min-h-[4.5rem]">
+        <p id="tierReq" class="text-zinc-400 leading-relaxed"></p>
+        <p id="tierEx" class="mt-2 text-zinc-500 leading-relaxed"></p>
+      </div>
+
+      <div class="mt-6">
+        <input id="tierRange" type="range" min="0" max="3" step="1" value="0" aria-label="Choose a tier">
+        <div class="mt-3 flex justify-between text-xs sm:text-sm font-mono">
+          <button type="button" class="tier-step" data-i="0">Bronze</button>
+          <button type="button" class="tier-step" data-i="1">Silver</button>
+          <button type="button" class="tier-step" data-i="2">Gold</button>
+          <button type="button" class="tier-step" data-i="3">Diamond</button>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+
+
+<script>
+  (() => {
+    const tiers = [
+      { name: 'Bronze Tier (1st)',  color: '#CD7F32', pct: null,  ex: 'No perks or rewards here — yet.', reward: 'No perks yet' },
+      { name: 'Silver Tier (2nd)',  color: '#C0C0C0', pct: '10%', ex: 'E.g. 2 mins → 1 min 48 secs',      reward: 'Earn $1' },
+      { name: 'Gold Tier (3rd)',    color: '#FFD700', pct: '25%', ex: 'E.g. 2 mins → 1 min 30 secs',      reward: 'Earn $3' },
+      { name: 'Diamond Tier (Last)',color: '#B9F2FF', pct: '50%', ex: 'E.g. 2 mins → 1 min',              reward: 'Earn $5' },
+    ];
+
+    const card   = document.getElementById('tierCard');
+    const range  = document.getElementById('tierRange');
+    const body   = document.getElementById('tierBody');
+    const steps  = document.querySelectorAll('.tier-step');
+    const $ = id => document.getElementById(id);
+
+    function setTier(i) {
+      const t = tiers[i];
+      card.style.setProperty('--c', t.color);                 // recolours border, bubble, dot, accents
+      range.value = i;
+      range.style.setProperty('--p', (i / (tiers.length - 1)) * 100 + '%');
+      steps.forEach(s => s.classList.toggle('active', +s.dataset.i === i));
+
+      body.classList.add('swap');                              // quick fade while text changes
+      setTimeout(() => {
+        $('tierName').textContent   = t.name;
+        $('tierReward').textContent = t.reward;
+        $('tierReq').innerHTML = t.pct
+          ? `Reach here by improving your current average time by <span class="font-mono tier-accent">${t.pct}</span>`
+          : 'Everyone starts here.';
+        $('tierEx').textContent = t.ex;
+        body.classList.remove('swap');
+      }, 150);
+    }
+
+    range.addEventListener('input', e => setTier(+e.target.value));
+    steps.forEach(s => s.addEventListener('click', () => setTier(+s.dataset.i)));
+    setTier(0);
+  })();
+</script>
+
+<!-- PRICING -->
+<section id="pricing" class="max-w-6xl mx-auto px-5 py-20">
+  <h2 class="font-display font-bold text-white text-3xl sm:text-5xl tracking-tight" data-r>Simple, Transparent pricing</h2>
+  <p class="mt-3 text-zinc-400" data-r>No hidden fees. Pay by PayNow after your slot is confirmed.</p>
+  <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <article class="card p-6 flex flex-col" style="--c:#facc15" data-r>
+      <p class="bubble" style="--c:#facc15"><span class="dot"></span>Start here</p>
+      <h3 class="mt-3 font-display font-bold text-white text-lg">30-Min Zoom Trial</h3>
+      <p class="mt-3 font-mono font-bold text-4xl text-white" data-price="trialPrice"></p>
+      <p class="text-sm text-zinc-400 mt-2 grow">One-time intro and skill assessment.</p>
+      <button data-book="trial" style="--c:#facc15" class="btn mt-5 rounded-lg border border-white/10 hover:border-white/30 hover:bg-white/5 text-white font-semibold py-2.5">Book trial</button>
+    </article>
+    <article class="card p-6 flex flex-col" style="--c:#3b82f6;--d:.06s" data-r>
+      <p class="bubble" style="--c:#3b82f6"><span class="dot"></span>Online</p>
+      <h3 class="mt-3 font-display font-bold text-white text-lg">1-on-1 Zoom Lesson</h3>
+      <p class="mt-3 font-mono font-bold text-4xl text-white"><span data-price="zoomHourlyRate"></span><span class="text-sm font-medium text-zinc-500"> / hour</span></p>
+      <p class="text-sm text-zinc-400 mt-2 grow">Learn from home with live screen-sharing and feedback.</p>
+      <button data-book="zoom" class="btn mt-5 rounded-lg border border-white/10 hover:border-white/30 hover:bg-white/5 text-white font-semibold py-2.5">Book Zoom lesson</button>
+    </article>
+    <article class="card p-6 flex flex-col" style="--c:#f97316;--d:.12s" data-r>
+      <p class="bubble" style="--c:#f97316"><span class="dot"></span>At your home</p>
+      <h3 class="mt-3 font-display font-bold text-white text-lg">1-on-1 House Visit <span class="font-mono text-[#f97316]">(Highly Recommended)</span></h3>
+      <p class="mt-3 font-mono font-bold text-4xl text-white"><span data-price="homeVisitHourlyRate"></span><span class="text-sm font-medium text-zinc-500"> / hour</span></p>
+      <p class="text-sm text-zinc-400 mt-2 grow">Islandwide Singapore, with no extra transport surcharge.</p>
+      <button data-book="house" style="--c:#f97316" class="btn mt-5 rounded-lg border border-white/10 hover:border-white/30 hover:bg-white/5 text-white font-semibold py-2.5">Book house visit</button>
+    </article>
+    <article class="card p-6 flex flex-col ring-1 ring-green-500/40" style="--c:#22c55e;--d:.18s" data-r>
+      <p class="bubble" style="--c:#22c55e;color:#4ade80"><span class="dot"></span>Best value</p>
+      <h3 class="mt-3 font-display font-bold text-white text-lg"><span data-cfg="bundleLessonsCount"></span>-Lesson Bundle (Online)</h3>
+      <p class="mt-3 font-mono font-bold text-4xl text-white" data-price="bundlePrice"></p>
+      <p class="text-sm text-zinc-400 mt-2 grow">Save on regular sessions. <span id="bundleSave" class="text-green-400 font-medium"></span></p>
+      <button data-book="bundle" style="--c:#facc15" class="btn mt-5 rounded-lg bg-green-500 hover:bg-green-400 text-zinc-950 font-semibold py-2.5">Book bundle</button>
+    </article>
+  </div>
+
+  <!-- CALCULATOR -->
+  <div class="card mt-6 p-6 sm:p-8 grid md:grid-cols-2 gap-8" style="--c:#3b82f6" data-r>
+    <div>
+      <h3 class="font-display font-bold text-white text-2xl">Lesson cost estimator</h3>
+      <p class="text-zinc-400 mt-1">Pick a lesson type to see your total.</p>
+      <div id="calcTypes" class="mt-5 grid grid-cols-2 gap-2" role="group" aria-label="Lesson type"></div>
+      <div id="hoursRow" class="mt-5 flex items-center gap-3">
+        <span class="text-zinc-300">Hours</span>
+        <button id="hMinus" class="btn w-10 h-10 rounded-full border border-white/10 hover:border-white/30 text-xl" aria-label="Fewer hours">−</button>
+        <span id="hours" class="w-6 text-center text-white text-xl font-mono font-bold">1</span>
+        <button id="hPlus" class="btn w-10 h-10 rounded-full border border-white/10 hover:border-white/30 text-xl" aria-label="More hours">+</button>
+      </div>
+    </div>
+    <div class="tline rounded-2xl bg-[#09090B] border border-white/[.08] p-6" aria-live="polite">
+      <p id="calcName" class="text-zinc-400"></p>
+      <p id="calcTotal" class="font-mono font-bold text-5xl text-white mt-1"></p>
+      <p id="calcDetail" class="text-sm text-zinc-400 mt-2"></p>
+      <div class="mt-5 pt-5 border-t border-white/[.08] text-sm">
+        <p class="text-zinc-300">Pay via <span class="font-semibold text-white">PayNow</span> </p>
+        <p class="text-zinc-500 mt-1">Please wait for slot confirmation before paying. Use your name as the reference.</p>
+      </div>
+      <button id="calcBook" style="--c:#facc15" class="btn mt-5 w-full rounded-lg bg-red-500 hover:bg-red-400 text-white font-semibold py-3">Book this lesson</button>
+    </div>
+  </div>
+</section>
+
+<!-- SCHEDULE + FAQ -->
+<section id="faq" class="border-y border-white/[.08] bg-[#0D0D10]">
+  <div class="max-w-3xl mx-auto px-5 py-20">
+    <div class="card tline p-6" style="--c:#3b82f6" data-r>
+      <h2 class="font-display font-bold text-white text-2xl">Flexible scheduling</h2>
+      <p class="mt-2 text-zinc-300">Available on most days — flexible weekday and weekend slots to fit your schedule.</p>
+    </div>
+    <h2 class="mt-14 font-display font-bold text-white text-3xl sm:text-4xl tracking-tight" data-r>Frequently asked questions</h2>
+    <div class="mt-6 space-y-3">
+      <details class="card p-5" data-r><summary class="flex justify-between items-center gap-3 font-semibold text-white">Do I need my own cube?<span class="chev transition-transform text-zinc-500">▾</span></summary>
+        <p class="mt-3 text-zinc-400 leading-relaxed">No, for in-person. However, Yes, if online. If you don’t have one yet, a magnetic cube, the Gan SwiftBlock speedcube, will be lended for the session.</p></details>
+      <details class="card p-5" data-r><summary class="flex justify-between items-center gap-3 font-semibold text-white">Are there transport fees for house visits?<span class="chev transition-transform text-zinc-500">▾</span></summary>
+        <p class="mt-3 text-zinc-400 leading-relaxed">No. House visits are <span data-price="homeVisitHourlyRate"></span> per hour anywhere in Singapore, with no extra transport surcharge.</p></details>
+      <details class="card p-5" data-r><summary class="flex justify-between items-center gap-3 font-semibold text-white">How does PayNow payment work?<span class="chev transition-transform text-zinc-500">▾</span></summary>
+        <p class="mt-3 text-zinc-400 leading-relaxed">After your slot is confirmed, you’ll get the PayNow details by email. Your lesson is secured once payment is received.</p></details>
+      <details class="card p-5" data-r><summary class="flex justify-between items-center gap-3 font-semibold text-white">What if I need to reschedule?<span class="chev transition-transform text-zinc-500">▾</span></summary>
+        <p class="mt-3 text-zinc-400 leading-relaxed">No problem. Please give at least 24 hours’ notice by email and we’ll find a new slot that works for you.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- BOOKING -->
+<section id="book" class="max-w-xl mx-auto px-5 py-20 scroll-mt-16">
+  <h2 class="font-display font-bold text-white text-3xl sm:text-5xl tracking-tight" data-r>Book a lesson</h2>
+  <p class="mt-3 text-zinc-400" data-r>Tell me a little about the student. I’ll reply to confirm your slot.</p>
+  <form id="bookForm" name="lesson-booking" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="card mt-8 p-5 sm:p-7 space-y-4" data-r>
+    <input type="hidden" name="form-name" value="lesson-booking">
+    <p class="hidden"><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <label class="block"><span class="text-sm text-zinc-300">Student / parent name</span>
+      <input name="name" required autocomplete="name" class="mt-1.5 w-full rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white"></label>
+    <label class="block"><span class="text-sm text-zinc-300">Email address</span>
+      <input name="email" type="email" required autocomplete="email" class="mt-1.5 w-full rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white"></label>
+    <label class="block"><span class="text-sm text-zinc-300">Lesson type</span>
+      <select id="lessonSelect" name="lessonType" required class="mt-1.5 w-full rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white">
+        <option value="zoom">1-on-1 Zoom Lesson</option><option value="house">1-on-1 House Visit</option><option value="trial">30-Min Zoom Trial</option><option value="bundle">4-Lesson Bundle (Online)</option></select></label>
+    <label class="block"><span class="text-sm text-zinc-300">Skill level</span>
+      <select name="skillLevel" required class="mt-1.5 w-full rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white">
+        <option>Complete Beginner (Can't Solve)</option><option>Can Solve</option><option>Speedcuber</option><option>Don't know</option></select></label>
+    <label class="block"><span class="text-sm text-zinc-300">Learning track of choice</span>
+      <select name="learningTrack" required class="mt-1.5 w-full rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white">
+        <option>Beginner Track</option><option>Intermediate Track</option><option>Advance Track</option></select></label>
+    <label class="block"><span class="text-sm text-zinc-300">Preferred days and times</span>
+      <input name="preferredTimes" required placeholder="e.g. Saturdays 10am–12pm, weekdays after 5pm" class="mt-1.5 w-full rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white placeholder-zinc-600"></label>
+    <label class="block"><span class="text-sm text-zinc-300">Questions / location (for house visits)</span>
+      <textarea name="notes" rows="3" placeholder="Area or postal code, goals, anything I should know" class="mt-1.5 w-full rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white placeholder-zinc-600"></textarea></label>
+    <button id="submitBtn" type="submit" style="--c:#ef4444" class="btn w-full rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-bold py-3.5">Send booking request</button>
+    <p id="formError" role="alert" class="hidden text-sm text-red-400"></p>
+  </form>
+  <div id="formDone" class="card tline hidden mt-8 p-7" style="--c:#22c55e" role="status">
+    <h3 class="font-display font-bold text-white text-2xl">Request sent!</h3>
+    <p class="mt-2 text-zinc-300">Thanks! I’ll reply via email to confirm your slot and share the PayNow details.</p>
+    <p id="mailtoNote" class="hidden mt-2 text-sm text-zinc-400">Your email app should have opened with the details filled in. Press send there to finish. Nothing opened? <a id="mailtoLink" class="underline underline-offset-4 text-white">Open the email again</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-white/[.08] py-10 text-center text-sm text-zinc-500 px-5">
+  <p>© <span id="year"></span> <span data-cfg="businessName"></span> · 1-on-1 Rubik’s Cube coaching in Singapore</p>
+  <p class="mt-1">Questions? <a data-email class="underline underline-offset-4 hover:text-white break-all"></a></p>
+</footer>
+
+<script>
+/* ==========================================================
+   SITE_CONFIG — EDIT THIS BLOCK ONLY. Save the file and refresh.
+   Everything on the website updates automatically.
+   ========================================================== */
+const SITE_CONFIG = {
+  businessName: "Cubing Sprouts",                         // Shown in header, footer and emails
+  coachName: "",                                // Your name
+  contactEmail: "cubingsproutsbusiness@gmail.com",                   // Where booking emails go (used as backup too)
+  formspreeEndpoint: "https://formspree.io/f/YOUR_FORM_ID", // Paste your Formspree form URL. Until you replace YOUR_FORM_ID, the form opens an email instead.
+  wcaProfileUrl: "https://www.worldcubeassociation.org/persons/2024YUKL01",    // Link to your WCA profile page
+  zoomHourlyRate: 30,                                       // $ per hour, Zoom
+  homeVisitHourlyRate: 40,                                  // $ per hour, house visit
+  bundleLessonsCount: 4,                                    // Number of lessons in the bundle
+  bundlePrice: 90,                                          // $ total for the bundle
+  trialPrice: 15,                                           // $ for the 30-minute trial
+  paynowNumber: "9XXX XXXX"                                 // PayNow mobile number
+};
+/* ========================== END OF CONFIG ========================== */
+
+const C = SITE_CONFIG;
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const money = n => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
+const fullUrl = u => /^https?:\/\//i.test(u) ? u : "https://" + u;
+
+const LESSONS = {
+  trial:  { name: "30-Min Zoom Trial", hourly: false, total: () => C.trialPrice, detail: "One-time intro and skill assessment", color: "#facc15" },
+  zoom:   { name: "1-on-1 Zoom Lesson", hourly: true, rate: C.zoomHourlyRate, color: "#3b82f6" },
+  house:  { name: "1-on-1 House Visit", hourly: true, rate: C.homeVisitHourlyRate, color: "#f97316" },
+  bundle: { name: C.bundleLessonsCount + "-Lesson Bundle (Online)", hourly: false, total: () => C.bundlePrice, color: "#22c55e" }
+};
+const BUNDLE_SAVING = C.bundleLessonsCount * C.zoomHourlyRate - C.bundlePrice;
+
+// 1) Inject config values
+function inject() {
+  document.title = C.businessName + " | 1-on-1 Rubik’s Cube Coaching in Singapore";
+  $$("[data-cfg]").forEach(e => e.textContent = C[e.dataset.cfg]);
+  $$("[data-price]").forEach(e => e.textContent = money(C[e.dataset.price]));
+  $$("[data-wca]").forEach(e => e.href = fullUrl(C.wcaProfileUrl));
+  $$("[data-email]").forEach(e => { e.href = "mailto:" + C.contactEmail; e.textContent = C.contactEmail; });
+  $("#year").textContent = new Date().getFullYear();
+  $("#bundleSave").textContent = BUNDLE_SAVING > 0 ? "Save " + money(BUNDLE_SAVING) + "." : "";
+  $$("#lessonSelect option").forEach(o => o.textContent = LESSONS[o.value].name);
+}
+
+// 2) Cursor glow on cards and scroll reveal
+document.addEventListener("pointermove", e => {
+  const c = e.target.closest && e.target.closest(".card");
+  if (c) { const r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); }
+});
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add("in"); io.unobserve(x.target); } }), { threshold: .12 }) : null;
+$$("[data-r]").forEach(el => io ? io.observe(el) : el.classList.add("in"));
+
+// 3) Virtual 3D cube: scramble, timer and animated auto-solver
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const dur = ms => RM ? 0 : ms, sleep = ms => new Promise(r => setTimeout(r, ms));
+const S = 50, IDX = { x: 0, y: 1, z: 2 };
+const AXIS = { R: ["x", 1, 1], L: ["x", -1, -1], U: ["y", -1, -1], D: ["y", 1, 1], F: ["z", 1, 1], B: ["z", -1, -1] }; // [axis, layer, clockwise sign]
+const COL = { U: "#f4f4f5", D: "#facc15", F: "#22c55e", B: "#3b82f6", R: "#ef4444", L: "#f97316" };
+const FT = { U: "rotateX(90deg)", D: "rotateX(-90deg)", R: "rotateY(90deg)", L: "rotateY(-90deg)", F: "", B: "rotateY(180deg)" };
+const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const mul = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+const app = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+function rot(ax, deg) {
+  const c = Math.round(Math.cos(deg * Math.PI / 180)), s = Math.round(Math.sin(deg * Math.PI / 180));
+  return ax === "x" ? [[1, 0, 0], [0, c, -s], [0, s, c]] : ax === "y" ? [[c, 0, s], [0, 1, 0], [-s, 0, c]] : [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+}
+const cubies = [], hist = [], T = { state: "idle", t0: 0, raf: 0, best: null, n: 0 };
+let chain = Promise.resolve(), auto = false, scrambling = false, rx = -28, ry = -38;
+const nt = (f, n) => f + ["", "", "2", "’"][n];
+const fmt = ms => (ms / 1000).toFixed(2);
+const setHint = t => $("#timerHint").textContent = t;
+const base = c => { const M = c.M; return `matrix3d(${M[0][0]},${M[1][0]},${M[2][0]},0,${M[0][1]},${M[1][1]},${M[2][1]},0,${M[0][2]},${M[1][2]},${M[2][2]},0,${c.p[0] * S},${c.p[1] * S},${c.p[2] * S},1)`; };
+const draw = (c, pre = "") => c.el.style.transform = pre + base(c);
+const reset = () => { cubies.forEach(c => { c.p = c.home.slice(); c.M = I3; draw(c); }); hist.length = 0; };
+const isSolved = () => cubies.every(c => c.home.filter(v => v).length < 2 || (c.p.every((v, i) => v === c.home[i]) && c.M.every((r, i) => r.every((v, j) => v === I3[i][j]))));
+const view = () => $("#cube").style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+
+function turn(f, n, ms) { // animate one face turn, then commit it to the cube state
+  const [ax, layer, sg] = AXIS[f], deg = sg * 90 * (n === 3 ? -1 : n), set = cubies.filter(c => c.p[IDX[ax]] === layer), t0 = performance.now();
+  return new Promise(res => {
+    const step = now => {
+      const k = ms ? Math.max(0, Math.min(1, (now - t0) / ms)) : 1, e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      if (k < 1) { set.forEach(c => draw(c, `rotate${ax.toUpperCase()}(${deg * e}deg) `)); requestAnimationFrame(step); }
+      else { const R = rot(ax, deg); set.forEach(c => { c.p = app(R, c.p); c.M = mul(R, c.M); draw(c); }); res(); }
+    };
+    requestAnimationFrame(step);
+  });
+}
+const enq = (f, n, ms) => chain = chain.then(() => turn(f, n, ms));
+function push(f, n) { // keep a cancelled-down move history (R then R’ disappears, R R becomes R2)
+  const t = hist[hist.length - 1];
+  if (t && t[0] === f) { const m = (t[1] + n) % 4; hist.pop(); if (m) hist.push([f, m]); } else hist.push([f, n]);
+}
+function genScramble() {
+  const ax = [["U", "D"], ["R", "L"], ["F", "B"]], out = []; let last = -1;
+  while (out.length < 20) { const a = Math.floor(Math.random() * 3); if (a === last) continue; last = a; out.push([ax[a][Math.random() < .5 ? 0 : 1], 1 + Math.floor(Math.random() * 3)]); }
+  return out;
+}
+
+function tick() { $("#timer").textContent = fmt(performance.now() - T.t0); T.raf = requestAnimationFrame(tick); }
+function startTimer() { T.state = "running"; T.t0 = performance.now(); $("#timer").style.color = "#4ade80"; setHint("Solving…"); tick(); }
+function stopTimer() {
+  cancelAnimationFrame(T.raf); const ms = performance.now() - T.t0; T.state = "done"; T.n++; hist.length = 0;
+  $("#timer").textContent = fmt(ms); $("#timer").style.color = "#fde047";
+  if (T.best === null || ms < T.best) { T.best = ms; $("#best").textContent = fmt(ms); }
+  $("#count").textContent = T.n; setHint("Solved! Scramble again?"); $("#scr").textContent = "Solved in " + fmt(ms) + " seconds.";
+}
+function userMove(f, n) {
+  if (auto || scrambling) return;
+  if (T.state === "armed") startTimer();
+  push(f, n);
+  enq(f, n, dur(140)).then(() => { if (T.state === "running" && isSolved()) stopTimer(); });
+}
+
+async function doScramble() {
+  if (auto || scrambling) return;
+  scrambling = true; cancelAnimationFrame(T.raf); await chain; reset();
+  const seq = genScramble(); $("#scr").textContent = "Scrambling…"; $("#timer").textContent = "0.00"; $("#timer").style.color = ""; setHint("Scrambling…");
+  for (const [f, n] of seq) { push(f, n); await enq(f, n, dur(80)); }
+  $("#scr").textContent = seq.map(m => nt(m[0], m[1])).join(" ");
+  T.state = "armed"; setHint("Timer starts on your first move"); scrambling = false;
+}
+async function autoSolve() {
+  if (auto) { auto = false; return; } // second press = stop
+  if (scrambling) return;
+  await chain;
+  if (!hist.length) { setHint("Already solved. Press Scramble first."); return; }
+  cancelAnimationFrame(T.raf); T.state = "idle"; $("#timer").style.color = ""; $("#timer").textContent = "0.00";
+  const sol = hist.slice().reverse().map(([f, n]) => [f, (4 - n) % 4]); // undo the history, newest move first
+  auto = true; $("#solveBtn").textContent = "Stop"; setHint("Auto-solving…");
+  for (let i = 0; i < sol.length && auto; i++) {
+    $("#scr").innerHTML = `<span class="text-zinc-500">Step ${i + 1} of ${sol.length}</span> ` + sol.map((m, j) => `<span class="${j < i ? "text-zinc-600" : j === i ? "text-yellow-300 font-bold" : ""}">${nt(m[0], m[1])}</span>`).join(" ");
+    await turn(sol[i][0], sol[i][1], dur(340)); hist.pop(); await sleep(RM ? 350 : 70);
+  }
+  const done = !hist.length; auto = false; $("#solveBtn").textContent = "Auto-solve";
+  $("#scr").textContent = done ? "Auto-solved in " + sol.length + " moves." : "Auto-solve stopped.";
+  setHint(done ? "Press Scramble to go again" : "Press Auto-solve to continue");
+}
+function initCube() {
+  const cube = $("#cube");
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    const el = document.createElement("div"), on = { R: x === 1, L: x === -1, U: y === -1, D: y === 1, F: z === 1, B: z === -1 };
+    el.className = "cubie";
+    el.innerHTML = Object.keys(FT).map(f => `<i class="face" style="transform:${FT[f]} translateZ(${S / 2}px);${on[f] ? "background:" + COL[f] : ""}"></i>`).join("");
+    cube.appendChild(el); cubies.push({ el, home: [x, y, z], p: [x, y, z], M: I3 });
+  }
+  reset(); view();
+  [1, 3].forEach(n => [..."URFDLB"].forEach(f => {
+    const b = document.createElement("button");
+    b.className = "btn rounded-lg border border-white/10 hover:border-white/30 py-2 font-mono text-sm text-zinc-200";
+    b.style.setProperty("--c", COL[f]); b.textContent = nt(f, n); b.setAttribute("aria-label", f + (n === 3 ? " counter-clockwise" : " clockwise"));
+    b.onclick = () => userMove(f, n); $("#pad").appendChild(b);
+  }));
+  let drag = null; const sc = $("#scene");
+  sc.onpointerdown = e => { drag = [e.clientX, e.clientY]; sc.setPointerCapture(e.pointerId); };
+  sc.onpointermove = e => { if (!drag) return; ry += (e.clientX - drag[0]) * .6; rx = Math.max(-80, Math.min(80, rx - (e.clientY - drag[1]) * .6)); drag = [e.clientX, e.clientY]; view(); };
+  sc.onpointerup = sc.onpointercancel = () => drag = null;
+  $("#scrBtn").onclick = doScramble; $("#solveBtn").onclick = autoSolve;
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const f = e.key.toUpperCase(), w = $("#widget");
+    if (f.length === 1 && "URFDLB".includes(f) && (w.matches(":hover") || w.contains(document.activeElement))) { e.preventDefault(); userMove(f, e.shiftKey ? 3 : 1); }
+  });
+}
+
+// 4) Cost estimator
+let calcType = "zoom", hours = 1;
+function renderCalc() {
+  $("#calcTypes").innerHTML = Object.entries(LESSONS).map(([k, l]) =>
+    `<button data-type="${k}" aria-pressed="${k === calcType}" style="--c:${l.color};${k === calcType ? "border-color:" + l.color + ";background:" + l.color + "1a" : ""}" class="btn rounded-xl border px-3.5 py-3 text-sm font-semibold text-left ${k === calcType ? "text-white" : "border-white/10 text-zinc-400 hover:border-white/30"}">${l.name}</button>`).join("");
+  $$("#calcTypes button").forEach(b => b.onclick = () => { calcType = b.dataset.type; renderCalc(); });
+  const l = LESSONS[calcType];
+  $("#hoursRow").classList.toggle("hidden", !l.hourly);
+  $("#hours").textContent = hours;
+  $("#calcName").textContent = l.name;
+  $("#calcTotal").textContent = money(l.hourly ? l.rate * hours : l.total());
+  let d = l.detail || "";
+  if (l.hourly) d = hours + (hours > 1 ? " hours" : " hour") + " × " + money(l.rate) + " per hour" + (calcType === "house" ? " · no transport surcharge" : "");
+  if (calcType === "bundle") d = C.bundleLessonsCount + " lessons · " + money(C.bundlePrice / C.bundleLessonsCount) + " each" + (BUNDLE_SAVING > 0 ? " · you save " + money(BUNDLE_SAVING) : "");
+  $("#calcDetail").textContent = d;
+}
+$("#hMinus").onclick = () => { hours = Math.max(1, hours - 1); renderCalc(); };
+$("#hPlus").onclick = () => { hours = Math.min(8, hours + 1); renderCalc(); };
+
+// 5) Any "Book" button: scroll to form and preselect the lesson
+function goBook(type) { $("#lessonSelect").value = type; $("#lessonSelect").dispatchEvent(new Event("change")); $("#book").scrollIntoView({ behavior: RM ? "auto" : "smooth" }); }
+$$("[data-book]").forEach(b => b.onclick = () => goBook(b.dataset.book));
+$("#calcBook").onclick = () => goBook(calcType);
+
+// 6) Booking form: Formspree (if configured) → Netlify Forms (when hosted) → mailto fallback
+const formspreeReady = /formspree\.io\/f\/[A-Za-z0-9]+/.test(C.formspreeEndpoint) && !/YOUR_FORM_ID/.test(C.formspreeEndpoint);
+const onWebHost = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|192\.168\.)/.test(location.hostname);
+function showDone(viaMailto) {
+  $("#bookForm").classList.add("hidden"); $("#formDone").classList.remove("hidden");
+  $("#mailtoNote").classList.toggle("hidden", !viaMailto);
+  $("#formDone").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" });
+}
+function mailtoSend(data) {
+  const body = Object.entries(data).filter(([k]) => k !== "form-name" && k !== "bot-field").map(([k, v]) => k + ": " + v).join("\n");
+  const url = "mailto:" + C.contactEmail + "?subject=" + encodeURIComponent("Lesson booking request — " + data.name) + "&body=" + encodeURIComponent(body);
+  $("#mailtoLink").href = url; location.href = url;
+  showDone(true);
+}
+$("#bookForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  data.lessonType = LESSONS[data.lessonType].name;
+  if (data["bot-field"]) return showDone(false); // spam trap
+  const err = $("#formError"), btn = $("#submitBtn");
+  err.classList.add("hidden"); btn.disabled = true; btn.textContent = "Sending…";
+  if (window.csBookingSaved && !formspreeReady) return showDone(false); // already saved to the Google Sheet (and emailed to you)
+  try {
+    if (formspreeReady) {
+      const r = await fetch(C.formspreeEndpoint, { method: "POST", headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      if (!r.ok) throw new Error("formspree");
+      return showDone(false);
+    }
+    if (onWebHost) {
+      const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() });
+      if (r.ok) return showDone(false);
+    }
+  } catch (_) {
+    if (formspreeReady) {
+      err.textContent = "Couldn’t send your request. Please try again, or email " + C.contactEmail + " directly.";
+      err.classList.remove("hidden"); btn.disabled = false; btn.textContent = "Send booking request"; return;
+    }
+  }
+  btn.disabled = false; btn.textContent = "Send booking request";
+  mailtoSend(data);
+});
+
+inject(); initCube(); renderCalc();
+</script>
+
+
+<script>
+/* ==========================================================
+   BOOKING CALENDAR ADD-ON for Cubing Sprouts
+   Add this file to your page with a script tag that points to it (src
+   attribute), placed after your existing script. It injects a calendar
+   above your booking form. Nothing in your existing code is modified.
+   ========================================================== */
+
+/* ---------------- EDIT THIS BLOCK TO CHANGE AVAILABILITY ---------------- */
+// Helper: makeSlots("16:00","20:00",60,30) = 60-min slots with 30-min breaks
+// between them, from 4pm to 8pm. Use it inside "weekly" below, or write
+// each slot by hand as ["16:00","17:00"].
+const makeSlots = (start, end, len, gap = 0) => {
+  const f = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const g = n => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+  const out = [];
+  for (let s = f(start); s + len <= f(end); s += len + gap) out.push([g(s), g(s + len)]);
+  return out;
+};
+
+const BOOKING_CONFIG = {
+  // Paste your Google Apps Script Web App URL here (see setup steps).
+  // Leave "" to run in DEMO mode (slots only close on this device).
+  endpoint: "https://script.google.com/macros/s/AKfycbxThzkaezyxgdH6ROTqDnvSa07cWLm010VPy_rnsqdyPVXUxusiorbn4JTvZj0hav31/exec",
+
+  daysAhead: 42,        // how many days into the future people can book
+  minNoticeHours: 12,   // can't book slots starting sooner than this
+  trialMinutes: 30,     // length of a Zoom Trial slot (and the smallest time block)
+  maxSlotsPerBooking: 6, // most slots someone can pick for a Zoom / House Visit booking
+
+  // Weekly slots. Each entry is ONE bookable slot: ["start", "end"] in 24-hour
+  // "HH:MM". Anything not listed (e.g. a break) is simply not bookable.
+  // Use [] for a day off. Each start time must be unique within a day.
+  weekly: {
+    mon: [["13:00", "14:00"], ["16:00", "17:00"], ["10:00", "11:00"]],
+    tue: [["13:00", "14:00"], ["16:00", "17:00"], ["10:00", "11:00"]],
+    wed: [["13:00", "14:00"], ["16:00", "17:00"], ["10:00", "11:00"]],
+    thu: [["13:00", "14:00"], ["16:00", "17:00"], ["10:00", "11:00"]],
+    fri: [["13:00", "14:00"], ["16:00", "17:00"], ["10:00", "11:00"]],
+    sat: [["13:00", "14:00"], ["16:00", "17:00"], ["10:00", "11:00"]],
+    sun: [["13:00", "14:00"], ["16:00", "17:00"], ["10:00", "11:00"]],
+  },
+
+  // Whole days you are NOT available, "YYYY-MM-DD"
+  closedDates: ["2026-12-25", "2026-12-24", "2027-01-01"],
+
+  // Individual slots to close, "YYYY-MM-DD HH:MM"
+  closedSlots: [],
+
+  // Override the weekly hours on specific dates, e.g. school holidays
+  specialDates: {
+    // "2026-12-28": [["10:00", "11:00"], ["11:30", "12:30"]]
+  }
+};
+/* ------------------------------------------------------------------------ */
+
+(function () {
+  const B = BOOKING_CONFIG;
+  const form = document.getElementById("bookForm");
+  if (!form) return;
+
+  /* ---------- lesson-type rules ---------- */
+  //  trial  -> short slots (B.trialMinutes), exactly 1
+  //  bundle -> full slots, exactly BUNDLE_N
+  //  other  -> full slots (Zoom / House Visit), 1 up to B.maxSlotsPerBooking
+  const lessonSel = document.getElementById("lessonSelect") || form.elements.lessonType;
+  const BUNDLE_N = (typeof SITE_CONFIG !== "undefined" && SITE_CONFIG.bundleLessonsCount) || 4;
+  const TRIAL_MIN = B.trialMinutes || 30;
+  const MULTI_MAX = B.maxSlotsPerBooking || 6;
+  const type = () => (lessonSel && lessonSel.value) || "zoom";
+  const kind = () => type() === "trial" ? "short" : "full";
+  const minSlots = () => type() === "bundle" ? BUNDLE_N : 1;
+  const maxSlots = () => type() === "bundle" ? BUNDLE_N : type() === "trial" ? 1 : MULTI_MAX;
+  const multi = () => maxSlots() > 1;
+
+  const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const DNAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const pad = n => String(n).padStart(2, "0");
+  // "Wall clock" Singapore time (UTC+8), independent of the visitor's device timezone
+  const sgNow = () => new Date(Date.now() + 8 * 3600e3);
+  const ymd = d => d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+  const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const toTime = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+  const t12 = t => { let [h, m] = t.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + pad(m) + " " + ap; };
+  const niceDate = ds => { const d = parse(ds); return DNAMES[d.getUTCDay()] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()].slice(0, 3) + " " + d.getUTCFullYear(); };
+  const DEMO = !/^https:\/\/script\.google(usercontent)?\.com\//.test(B.endpoint);
+  if (DEMO) console.warn("Booking calendar is in DEMO mode: bookings are NOT saved to Google Sheets. Paste your Apps Script Web App URL into BOOKING_CONFIG.endpoint.");
+
+  // sels = chosen slots; mine = time blocks already reserved by THIS visitor (so a retry skips them)
+  let booked = new Set(), sels = [], mine = new Set(), loaded = false, allowSubmit = false, needsCode = false;
+  const key = s => s.date + " " + s.time;
+  const isSel = (ds, t) => sels.some(s => s.date === ds && s.time === t);
+  const sortSels = () => sels.sort((a, b) => key(a) < key(b) ? -1 : 1);
+  // Every slot "occupies" one block per TRIAL_MIN minutes, so a 60-min lesson
+  // and a 30-min trial can never overlap.
+  const ticks = (ds, s, e) => { const o = []; for (let m = toMin(s); m < toMin(e); m += TRIAL_MIN) o.push(ds + " " + toTime(m)); return o; };
+
+  const today = ymd(sgNow());
+  const lastDay = ymd(new Date(sgNow().getTime() + B.daysAhead * 86400e3));
+  let view = { y: sgNow().getUTCFullYear(), m: sgNow().getUTCMonth() };
+  let activeDate = null, lastKind = null;
+
+  /* ---------- availability logic ---------- */
+  function windowsFor(ds) {
+    if (B.closedDates.includes(ds)) return [];
+    if (B.specialDates[ds]) return B.specialDates[ds];
+    return B.weekly[DAYS[parse(ds).getUTCDay()]] || [];
+  }
+  function slotsFor(ds) { // [[start, end], ...] in the current lesson's slot length
+    const m = new Map();
+    windowsFor(ds).forEach(([s, e]) => {
+      if (kind() === "short") { for (let x = toMin(s); x + TRIAL_MIN <= toMin(e); x += TRIAL_MIN) m.set(toTime(x), toTime(x + TRIAL_MIN)); }
+      else m.set(s, e);
+    });
+    return [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).filter(([s, e]) => !ticks(ds, s, e).some(k => B.closedSlots.includes(k)));
+  }
+  const isPast = (ds, t) => parse(ds).getTime() + toMin(t) * 60000 < sgNow().getTime() + B.minNoticeHours * 3600e3;
+  const isBooked = (ds, s, e) => ticks(ds, s, e).some(k => booked.has(k) && !mine.has(k));
+  const openSlots = ds => (ds < today || ds > lastDay) ? [] : slotsFor(ds).filter(([s, e]) => !isPast(ds, s) && !isBooked(ds, s, e));
+
+  /* ---------- storage / backend ---------- */
+  async function loadBooked() {
+    try {
+      if (DEMO) { booked = new Set(JSON.parse(localStorage.getItem("cs_demo_booked") || "[]")); }
+      else {
+        const r = await fetch(B.endpoint + (B.endpoint.includes("?") ? "&" : "?") + "action=booked&t=" + Date.now());
+        const j = await r.json(); booked = new Set(j.booked || []);
+      }
+      loaded = true; setMsg("");
+    } catch (e) { setMsg("Couldn’t load availability. Please refresh the page.", true); }
+    const lost = sels.filter(s => isBooked(s.date, s.time, s.end));
+    if (lost.length) {
+      sels = sels.filter(s => !lost.includes(s)); fillField();
+      setMsg("Sorry, " + lost.map(s => niceDate(s.date) + " " + t12(s.time)).join(", ") + " was just taken. Please pick another.", true);
+    }
+    render();
+  }
+  async function reserve(slot, data) {
+    if (DEMO) {
+      const cur = new Set(JSON.parse(localStorage.getItem("cs_demo_booked") || "[]"));
+      if (cur.has(slot)) return { ok: false, error: "taken" };
+      cur.add(slot); localStorage.setItem("cs_demo_booked", JSON.stringify([...cur])); return { ok: true };
+    }
+    const r = await fetch(B.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "book", slot, ...data }) });
+    return r.json();
+  }
+
+  /* ---------- UI ---------- */
+  const wrap = document.createElement("div");
+  wrap.id = "calWrap";
+  wrap.className = "card tline p-5 sm:p-6";
+  wrap.style.setProperty("--c", "#3b82f6");
+  wrap.innerHTML = `
+    <div class="flex items-center justify-between gap-3">
+      <h3 id="calHeading" class="font-display font-bold text-white text-xl">Pick a date &amp; time</h3>
+      <span class="font-mono text-xs text-zinc-500">Singapore time</span>
+    </div>
+    <p id="calHint" class="mt-1 text-sm text-zinc-400"></p>
+    <div class="mt-4 flex items-center justify-between">
+      <button type="button" id="calPrev" class="btn w-9 h-9 rounded-full border border-white/10 hover:border-white/30 text-lg" aria-label="Previous month">‹</button>
+      <p id="calTitle" class="font-display font-bold text-white"></p>
+      <button type="button" id="calNext" class="btn w-9 h-9 rounded-full border border-white/10 hover:border-white/30 text-lg" aria-label="Next month">›</button>
+    </div>
+    <div class="mt-3 grid grid-cols-7 gap-1.5 text-center font-mono text-xs text-zinc-500" id="calHead"></div>
+    <div class="mt-1.5 grid grid-cols-7 gap-1.5" id="calGrid"></div>
+    <div id="calTimes" class="mt-5"></div>
+    <div id="calSel" class="mt-4 text-sm text-zinc-300" aria-live="polite"></div>
+    <p id="calMsg" role="alert" class="hidden mt-2 text-sm"></p>`;
+  form.parentNode.insertBefore(wrap, form);
+  form.classList.remove("mt-8"); wrap.classList.add("mt-8"); form.classList.add("mt-4");
+  const $ = s => wrap.querySelector(s);
+  $("#calHead").innerHTML = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<span>${d}</span>`).join("");
+
+  function setMsg(t, bad) {
+    const m = $("#calMsg"); m.textContent = t;
+    m.className = "mt-2 text-sm " + (t ? (bad ? "text-red-400" : "text-green-400") : "hidden");
+  }
+  function fillField() {
+    const f = form.elements.preferredTimes; if (!f) return;
+    f.value = sels.map(s => niceDate(s.date) + ", " + t12(s.time) + " – " + t12(s.end)).join("; ");
+    f.readOnly = true;
+    f.placeholder = type() === "bundle" ? `Choose ${BUNDLE_N} slots in the calendar above` : multi() ? "Choose one or more slots in the calendar above" : "Choose a slot in the calendar above";
+  }
+  // Runs whenever the lesson type might have changed (dropdown, "Book" buttons, code)
+  function syncMode() {
+    const k = kind();
+    if (k === lastKind) { if (sels.length > maxSlots()) { sels = sels.slice(0, maxSlots()); fillField(); } return; }
+    const had = lastKind !== null && sels.length > 0;
+    lastKind = k;
+    sels = []; // short and full-length slots don't mix, so start fresh
+    fillField(); setMsg(had ? "Lesson type changed, so please pick your time slot(s) again." : "");
+  }
+
+  function render() {
+    syncMode();
+    const t = type();
+    $("#calHeading").textContent = t === "bundle" ? `Pick ${BUNDLE_N} lesson slots` : t === "trial" ? `Pick a ${TRIAL_MIN}-minute trial slot` : "Pick one or more time slots";
+    $("#calHint").textContent = t === "bundle" ? `Choose ${BUNDLE_N} slots, on any days you like.`
+      : t === "trial" ? `Trial lessons are ${TRIAL_MIN} minutes.`
+      : `Tap a time to select it. Tap more times to book extra lessons (up to ${MULTI_MAX}), or just pick one.`;
+    const first = new Date(Date.UTC(view.y, view.m, 1)), dim = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate();
+    const off = (first.getUTCDay() + 6) % 7;
+    $("#calTitle").textContent = MONTHS[view.m] + " " + view.y;
+    const curMonth = parse(today), lastM = parse(lastDay);
+    $("#calPrev").disabled = view.y * 12 + view.m <= curMonth.getUTCFullYear() * 12 + curMonth.getUTCMonth();
+    $("#calNext").disabled = view.y * 12 + view.m >= lastM.getUTCFullYear() * 12 + lastM.getUTCMonth();
+    $("#calPrev").style.opacity = $("#calPrev").disabled ? .3 : 1; $("#calNext").style.opacity = $("#calNext").disabled ? .3 : 1;
+    let h = "<span></span>".repeat(off);
+    for (let d = 1; d <= dim; d++) {
+      const ds = view.y + "-" + pad(view.m + 1) + "-" + pad(d), ok = loaded && openSlots(ds).length > 0, on = activeDate === ds;
+      const has = sels.some(s => s.date === ds);
+      h += `<button type="button" data-d="${ds}" ${ok ? "" : "disabled"} class="btn aspect-square rounded-lg text-sm font-mono ${ok ? (on ? "bg-yellow-400 text-zinc-950 font-bold" : has ? "border border-yellow-400 text-yellow-300" : "border border-white/10 hover:border-white/40 text-white") : "text-zinc-700 cursor-not-allowed"} ${ds === today ? "ring-1 ring-white/30" : ""}">${d}</button>`;
+    }
+    $("#calGrid").innerHTML = h;
+    const T = $("#calTimes");
+    if (!activeDate) T.innerHTML = '<p class="text-sm text-zinc-500">Select a day to see available times.</p>';
+    else {
+      const slots = slotsFor(activeDate).filter(([s]) => !isPast(activeDate, s));
+      T.innerHTML = `<p class="text-sm text-zinc-400 mb-2">${niceDate(activeDate)}</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">` +
+        slots.map(([s, e]) => {
+          const bk = isBooked(activeDate, s, e), on = isSel(activeDate, s);
+          return `<button type="button" data-t="${s}" data-e="${e}" ${bk ? "disabled" : ""} aria-pressed="${on}" class="btn rounded-lg border px-2 py-2.5 text-sm font-mono ${bk ? "border-white/5 text-zinc-600 line-through cursor-not-allowed" : on ? "border-yellow-400 bg-yellow-400 text-zinc-950 font-bold" : "border-white/10 hover:border-white/40 text-white"}">${t12(s)} – ${t12(e)}${bk ? "<span class='block text-[10px] no-underline'>Booked</span>" : ""}</button>`;
+        }).join("") + "</div>";
+    }
+    let out = "";
+    if (t === "bundle") out += `<p class="text-zinc-400">Bundle: <span class="text-white font-semibold">${sels.length} of ${BUNDLE_N}</span> lessons chosen</p>`;
+    else if (multi() && sels.length) out += `<p class="text-zinc-400"><span class="text-white font-semibold">${sels.length}</span> lesson${sels.length > 1 ? "s" : ""} chosen</p>`;
+    if (sels.length) out += `<ul class="mt-2 space-y-1.5">` + sels.map((s, i) => `
+      <li class="flex items-center justify-between gap-3">
+        <span>${multi() ? `<span class="text-zinc-500 font-mono">#${i + 1}</span> ` : "Selected: "}<span class="text-white font-semibold">${niceDate(s.date)}, ${t12(s.time)} – ${t12(s.end)}</span></span>
+        ${multi() ? `<button type="button" data-rm="${key(s)}" class="text-zinc-500 hover:text-red-400 text-xs" aria-label="Remove this slot">Remove</button>` : ""}
+      </li>`).join("") + `</ul>`;
+    $("#calSel").innerHTML = out;
+  }
+
+  wrap.addEventListener("click", e => {
+    syncMode();
+    const rm = e.target.closest("[data-rm]"), d = e.target.closest("[data-d]"), t = e.target.closest("[data-t]");
+    if (rm) { sels = sels.filter(s => key(s) !== rm.dataset.rm); fillField(); setMsg(""); render(); }
+    else if (d && !d.disabled) { activeDate = d.dataset.d; render(); }
+    else if (t && !t.disabled) {
+      const s = { date: activeDate, time: t.dataset.t, end: t.dataset.e };
+      if (!multi()) sels = [s];                                                      // single lesson: replace
+      else if (isSel(s.date, s.time)) sels = sels.filter(x => key(x) !== key(s));    // tap again to unselect
+      else if (sels.length >= maxSlots()) { setMsg(`You can pick up to ${maxSlots()} slots. Remove one to change it.`, true); return; }
+      else sels.push(s);
+      sortSels(); fillField(); setMsg(""); render();
+    }
+  });
+  $("#calPrev").onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } render(); };
+  $("#calNext").onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } render(); };
+  if (lessonSel) { lessonSel.addEventListener("change", render); lessonSel.addEventListener("input", render); }
+  document.querySelectorAll("[data-book], #calcBook").forEach(b => b.addEventListener("click", () => setTimeout(render, 0)));
+
+  /* ---------- email confirmation code (only used when the Apps Script has REQUIRE_EMAIL_CODE = true) ---------- */
+  const vbox = document.createElement("div");
+  vbox.className = "card tline mt-8 p-5 sm:p-6 hidden"; vbox.style.setProperty("--c", "#22c55e");
+  vbox.innerHTML = `
+    <h3 class="font-display font-bold text-white text-xl">Confirm your email</h3>
+    <p id="vText" class="mt-2 text-sm text-zinc-300"></p>
+    <ul id="vSlots" class="mt-2 text-sm text-white font-semibold space-y-1"></ul>
+    <div class="mt-4 flex gap-2">
+      <input id="vCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit confirmation code" class="min-w-0 flex-1 rounded-lg bg-[#09090B] border border-white/10 focus:border-white/40 px-3.5 py-3 text-white text-center font-mono tracking-[.4em] placeholder:tracking-normal placeholder-zinc-600">
+      <button type="button" id="vOk" style="--c:#22c55e" class="btn rounded-lg bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-bold px-5">Confirm</button>
+    </div>
+    <p id="vMsg" role="alert" class="hidden mt-2 text-sm"></p>
+    <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      <button type="button" id="vResend" class="underline underline-offset-4 text-zinc-300 hover:text-white">Resend code</button>
+      <button type="button" id="vCancel" class="underline underline-offset-4 text-zinc-300 hover:text-white">Change email / cancel</button>
+    </div>`;
+  form.parentNode.insertBefore(vbox, form);
+  const V = s => vbox.querySelector(s);
+  let vEmail = "";
+  const vMsg = (t, bad) => { const m = V("#vMsg"); m.textContent = t; m.className = "mt-2 text-sm " + (t ? (bad ? "text-red-400" : "text-green-400") : "hidden"); };
+  const callScript = body => fetch(B.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(r => r.json());
+  function showVerify(on) { vbox.classList.toggle("hidden", !on); form.style.display = on ? "none" : ""; wrap.style.display = on ? "none" : ""; if (on) vbox.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  function resetVerify(keepSlots, msg) {
+    needsCode = false; mine.clear(); if (!keepSlots) sels = [];
+    showVerify(false); fillField(); render(); loadBooked(); if (msg) setMsg(msg, true);
+  }
+  async function sendCodeNow(resend) {
+    V("#vResend").disabled = true;
+    try {
+      const r = await callScript({ action: "sendcode", email: vEmail });
+      if (r.ok) vMsg(resend ? "A new code is on its way. Check your inbox (and spam folder)." : "Code sent. Check your inbox (and spam folder).", false);
+      else if (r.error === "busy") vMsg("Too many code requests. Please wait a few minutes and try again.", true);
+      else if (r.error === "expired") resetVerify(false, "Your slots were held for 15 minutes and have been released. Please pick them again.");
+      else vMsg("Couldn’t send the email. Please check the address, or use Change email / cancel.", true);
+    } catch (e) { vMsg("Network error. Please try again.", true); }
+    setTimeout(() => { V("#vResend").disabled = false; }, 15000); // stop rapid re-sends
+  }
+  function startVerify(email) {
+    vEmail = String(email || "").trim(); sortSels();
+    V("#vText").textContent = "We emailed a 6-digit code to " + vEmail + ". Enter it within 15 minutes to confirm:";
+    V("#vSlots").innerHTML = sels.map(s => `<li>${niceDate(s.date)}, ${t12(s.time)} – ${t12(s.end)}</li>`).join("");
+    V("#vCode").value = ""; vMsg("", false); showVerify(true); V("#vCode").focus();
+    sendCodeNow(false);
+  }
+  V("#vOk").onclick = async () => {
+    const code = V("#vCode").value.trim();
+    if (!/^\d{6}$/.test(code)) { vMsg("Please enter the 6-digit code from your email.", true); return; }
+    V("#vOk").disabled = true;
+    try {
+      const r = await callScript({ action: "verify", email: vEmail, code: code });
+      if (r.ok) { needsCode = false; showVerify(false); allowSubmit = true; form.requestSubmit(); }
+      else if (r.error === "wrong_code") vMsg("That code isn’t right. " + r.left + " attempt" + (r.left === 1 ? "" : "s") + " left.", true);
+      else if (r.error === "too_many") resetVerify(false, "Too many wrong codes, so your slots were released. Please pick them again.");
+      else if (r.error === "expired") resetVerify(false, "That code expired and your slots were released. Please pick them again.");
+      else vMsg("Couldn’t confirm. Please try again.", true);
+    } catch (e) { vMsg("Network error. Please try again.", true); }
+    V("#vOk").disabled = false;
+  };
+  V("#vCode").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); V("#vOk").click(); } });
+  V("#vResend").onclick = () => sendCodeNow(true);
+  V("#vCancel").onclick = async () => { try { await callScript({ action: "cancel", email: vEmail }); } catch (e) { } resetVerify(true); };
+
+  /* ---------- intercept the existing form submit ---------- */
+  document.addEventListener("submit", async e => {
+    if (e.target !== form) return;
+    if (allowSubmit) { allowSubmit = false; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (form.elements["bot-field"] && form.elements["bot-field"].value) { allowSubmit = true; form.requestSubmit(); return; } // bot: reserve nothing
+    syncMode();
+    const need = minSlots();
+    if (sels.length < need) {
+      setMsg(type() === "bundle" ? `Please choose ${need} slots for the bundle (${sels.length} chosen so far).` : "Please choose a date and time first.", true);
+      wrap.scrollIntoView({ behavior: "smooth", block: "center" }); return;
+    }
+    const btn = document.getElementById("submitBtn"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = sels.length > 1 ? "Reserving your slots…" : "Reserving your slot…";
+    const fd = Object.fromEntries(new FormData(form));
+    const data = { name: fd.name, email: fd.email, lesson: fd.lessonType, skill: fd.skillLevel, track: fd.learningTrack, notes: fd.notes || "" };
+    try {
+      for (let i = 0; i < sels.length; i++) {
+        const s = sels[i], k = key(s), blocks = ticks(s.date, s.time, s.end);
+        const tag = type() === "bundle" ? `[Bundle lesson ${i + 1} of ${sels.length}] ` : multi() ? `[Lesson ${i + 1} of ${sels.length}] ` : "";
+        for (let j = 0; j < blocks.length; j++) {
+          const b = blocks[j];
+          if (mine.has(b)) continue; // already reserved on an earlier attempt
+          // 1st block = the booking itself; any further blocks just hold the rest of a longer lesson
+          const res = await reserve(b, { ...data, notes: j === 0 ? tag + data.notes : `[Time hold for ${k}, no action needed]` });
+          if (!res.ok) {
+            if (res.error === "taken") {
+              sels = sels.filter(x => key(x) !== k); fillField(); await loadBooked();
+              setMsg(`Sorry, ${niceDate(s.date)} ${t12(s.time)} was just booked by someone else. Please pick another` + (mine.size ? " (your other slots are still held)." : "."), true);
+            } else setMsg("Couldn’t reserve your slot. Please try again.", true);
+            btn.disabled = false; btn.textContent = label; return;
+          }
+          mine.add(b); booked.add(b); if (res.pending) needsCode = true;
+        }
+      }
+      render();
+      window.csBookingSaved = !DEMO;
+      btn.disabled = false; btn.textContent = label;
+      if (needsCode) { startVerify(fd.email); return; }   // script wants an emailed code before the booking counts
+      if (!DEMO) fetch(B.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "confirm", email: fd.email }), keepalive: true }).catch(() => {}); // customer confirmation email
+      allowSubmit = true; form.requestSubmit(); return;
+    } catch (err) { setMsg("Network error. Please check your connection and try again.", true); }
+    btn.disabled = false; btn.textContent = label;
+  }, true);
+
+  // Hide the calendar once the "Request sent" message replaces the form
+  new MutationObserver(() => wrap.classList.toggle("hidden", form.classList.contains("hidden")))
+    .observe(form, { attributes: true, attributeFilter: ["class"] });
+
+  fillField(); render(); loadBooked();
+  setInterval(loadBooked, 60000);
+})();
+
+</script>
+</body>
+</html>
